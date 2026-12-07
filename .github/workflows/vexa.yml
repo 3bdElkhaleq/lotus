@@ -66,36 +66,8 @@ jobs:
 
       - name: Make test library
         run: |
-          set -e
-          rm -rf /tmp/music && mkdir -p /tmp/music
-          i=1
-          while IFS='|' read -r title artist album cover; do
-            out="/tmp/music/$(printf '%02d' $i) - $title.mp3"
-            ffmpeg -y -hide_banner -loglevel error \
-              -f lavfi -i "sine=frequency=$((240+i*55)):duration=52" \
-              -i "tools/ci/covers/$cover" \
-              -map 0:a -map 1:v -c:a libmp3lame -b:a 192k -c:v copy -id3v2_version 3 \
-              -metadata title="$title" -metadata artist="$artist" -metadata album="$album" \
-              -metadata track="$i" -metadata date="2024" -metadata genre="Indie" \
-              -metadata:s:v title="Album cover" -metadata:s:v comment="Cover (front)" \
-              "$out"
-            case $i in
-              1) printf '[00:00.00]Cicada\n[00:06.20]Morning light on the kitchen floor\n[00:12.40]I keep the kettle on for you\n[00:18.60]Every window open wide\n[00:24.80]Let the summer walk inside\n[00:31.00]And the radio plays low\n[00:37.20]Half a song we used to know\n[00:43.40]I am in no hurry now\n' > "/tmp/music/$(printf '%02d' $i) - $title.lrc" ;;
-              2) printf '[00:00.00]Sober\n[00:07.10]I woke up in a quiet room\n[00:14.30]Counted all the things I said\n[00:21.50]Left the porch light burning low\n[00:28.70]Just in case you came back home\n[00:35.90]Nothing here is heavy now\n' > "/tmp/music/$(printf '%02d' $i) - $title.lrc" ;;
-              3) printf '[00:00.00]Need You Now\n[00:08.00]It is a quarter after one\n[00:16.00]And the city will not sleep\n[00:24.00]I could call but I know better\n[00:32.00]Still I keep the phone in reach\n' > "/tmp/music/$(printf '%02d' $i) - $title.lrc" ;;
-              4) printf '[00:00.00]Wall of Lies\n[00:09.00]You built it brick by brick\n[00:18.00]Painted over every crack\n[00:27.00]I can hear the mortar giving\n[00:36.00]I can see the light come through\n' > "/tmp/music/$(printf '%02d' $i) - $title.lrc" ;;
-              5) printf '[00:00.00]I am Yours\n[00:07.50]No map and no direction\n[00:15.00]Just the sound of my own feet\n[00:22.50]You can find me in the morning\n[00:30.00]Somewhere off the easy street\n' > "/tmp/music/$(printf '%02d' $i) - $title.lrc" ;;
-              6) printf '[00:00.00]505\n[00:06.40]I am going back to the place I know\n[00:13.20]Four walls and a borrowed bed\n[00:20.00]Seven hours on the motorway\n[00:26.80]With your voice inside my head\n[00:33.60]And I would do it all again\n' > "/tmp/music/$(printf '%02d' $i) - $title.lrc" ;;
-            esac
-            i=$((i+1))
-          done <<'TRACKS'
-          Cicada|Good Kid|Mimi's Delivery Service|01-mimis.jpg
-          Sober|P!nk|Greatest Hits|02-greatest.jpg
-          Need You Now|Lady A|Need You Now|03-needyou.jpg
-          Wall of Lies|Flyleaf|Memento Mori|04-memento.jpg
-          I'm Yours|Alessia Cara|Know-It-All|05-knowitall.jpg
-          505|Arctic Monkeys|Favourite Worst Nightmare|06-fwn.jpg
-          TRACKS
+          rm -rf /tmp/music
+          python3 tools/ci/make_library.py /tmp/music
           ls -la /tmp/music
 
       - name: Enable KVM

@@ -133,6 +133,17 @@ fun VexaTheme(
     )
 }
 
+/** The base Vexa gradient, used wherever a full-screen backdrop is needed. */
+fun vexaBackdropBrush(isDark: Boolean): Brush = if (isDark) {
+    Brush.verticalGradient(
+        listOf(VexaPalette.Indigo, Color(0xFF2A1E3C), VexaPalette.Plum)
+    )
+} else {
+    Brush.verticalGradient(
+        listOf(VexaPalette.CreamBright, VexaPalette.Cream, VexaPalette.Sand)
+    )
+}
+
 /**
  * The warm gradient the whole app sits on: indigo to plum in the dark theme,
  * cream to sand in the light one, with two soft glows whose edge sharpness
@@ -144,16 +155,7 @@ fun VexaBackdrop(
     modifier: Modifier = Modifier,
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val base = if (isDark) {
-        Brush.verticalGradient(
-            listOf(VexaPalette.Indigo, Color(0xFF2A1E3C), VexaPalette.Plum)
-        )
-    } else {
-        Brush.verticalGradient(
-            listOf(VexaPalette.CreamBright, VexaPalette.Cream, VexaPalette.Sand)
-        )
-    }
-    Box(modifier = modifier.background(base)) {
+    Box(modifier = modifier.background(vexaBackdropBrush(isDark))) {
         Box(
             modifier = Modifier
                 .fillMaxSize()

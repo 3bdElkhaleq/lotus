@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -78,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.fastFirstOrNull
 import com.dn0ne.player.R
+import com.dn0ne.player.ui.theme.vexaBackdropBrush
 import com.dn0ne.player.app.presentation.components.topbar.LazyColumnWithCollapsibleTopBar
 import com.dn0ne.player.app.presentation.components.ProviderText
 import kotlinx.coroutines.flow.Flow
@@ -207,7 +209,11 @@ fun LyricsSheet(
             contentPadding = PaddingValues(horizontal = 24.dp),
             enableScrollbar = false,
             modifier = modifier
-                .background(color = containerColor)
+                .background(
+                    brush = vexaBackdropBrush(
+                        isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                    )
+                )
                 .clickable(enabled = false, onClick = {})
                 .safeDrawingPadding()
         ) {

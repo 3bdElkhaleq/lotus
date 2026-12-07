@@ -8,6 +8,7 @@ import ui
 
 PKG = "com.mizan.music"
 ACT = "com.dn0ne.player.MainActivity"
+SCREEN_W = 1080
 
 
 def adb(*args):
@@ -62,6 +63,26 @@ def grant_permissions():
         adb("shell", "pm", "grant", PKG, perm)
 
 
+def tap_tab(label):
+    """Tap a library tab, expanding the collapsible top bar when it is hidden."""
+    for attempt in range(6):
+        root = ui.dump()
+        node = ui.find(text=label, exact=True, root=root)
+        if node is not None:
+            b = ui.bounds(node)
+            if b and b[0] >= 0 and b[2] <= SCREEN_W and b[3] <= 900:
+                ui.tap(node)
+                time.sleep(1.8)
+                return True
+        if attempt % 2 == 0:
+            adb("shell", "input", "swipe", "540", "1500", "540", "1000", "250")
+        else:
+            adb("shell", "input", "swipe", "540", "800", "540", "1800", "250")
+        time.sleep(1.1)
+    print("MISS tab %r" % label)
+    return False
+
+
 def setup_flow(sub):
     start_app()
     ui.wait_text("Get started", 25)
@@ -80,32 +101,18 @@ def setup_flow(sub):
     time.sleep(5)
 
 
-def tabs(sub):
-    for name, label in (("04-library-tracks", "Tracks"), ("05-library-albums", "Albums"),
-                        ("06-library-artists", "Artists"), ("07-library-playlists", "Playlists"),
-                        ("08-library-genres", "Genres"), ("09-library-folders", "Folders")):
-        if ui.tap_text(label, wait=5, pick="first"):
-            time.sleep(2.4)
+def tabs(sub, wanted):
+    for name, label in wanted:
+        if tap_tab(label):
+            time.sleep(2.2)
             ui.shot(name, sub)
-    ui.tap_text("Tracks", wait=5, pick="first")
-    time.sleep(2)
-
-
-def search_sheet(sub):
-    if not ui.tap_desc("Search library", wait=8):
-        return
-    time.sleep(2.5)
-    ui.tap_text("Search tracks", wait=4)
-    adb("shell", "input", "text", "50")
-    time.sleep(3)
-    ui.shot("10-search", sub)
-    ui.back()
-    time.sleep(1.5)
 
 
 def settings(sub):
     if not ui.tap_desc("Settings", wait=8):
-        return
+        tap_tab("Tracks")
+        if not ui.tap_desc("Settings", wait=6):
+            return
     time.sleep(2.5)
     ui.shot("11-settings", sub)
     ui.tap_text("Theme", wait=6)
@@ -131,25 +138,37 @@ def settings(sub):
     time.sleep(2)
 
 
+def search_sheet(sub):
+    if not ui.tap_desc("Search library", wait=8):
+        return
+    time.sleep(2.5)
+    ui.tap_text("Search tracks", wait=4)
+    adb("shell", "input", "text", "ar")
+    time.sleep(3)
+    ui.shot("10-search", sub)
+    ui.back()
+    time.sleep(1.5)
+
+
 def player(sub):
-    if not ui.tap_text("505", wait=8):
-        ui.tap_text("Cicada", wait=5)
+    if not ui.tap_text("505", wait=8, min_y=700, max_y=2100):
+        ui.tap_text("Cicada", wait=5, min_y=700, max_y=2100)
     time.sleep(5)
     ui.shot("15-player-mini", sub)
-    if not ui.tap_text("505", wait=5, min_y=1750):
-        ui.tap_text("Cicada", wait=4, min_y=1750)
-    time.sleep(3.5)
+    if not ui.tap_text("505", wait=5, min_y=1900):
+        ui.tap_text("Cicada", wait=4, min_y=1900)
+    time.sleep(4)
     ui.shot("16-player", sub)
     if ui.tap_desc("Show lyrics", wait=6):
-        time.sleep(3.5)
+        time.sleep(4)
         ui.shot("17-lyrics", sub)
         ui.tap_desc("Close lyrics sheet", wait=4) or ui.back()
-        time.sleep(1.8)
+        time.sleep(2)
     if ui.tap_desc("Show queue", wait=6):
         time.sleep(2.5)
         ui.shot("18-queue", sub)
         ui.tap_desc("Back", wait=4) or ui.back()
-        time.sleep(1.8)
+        time.sleep(2)
     if ui.tap_desc("Set sleep timer", wait=6):
         time.sleep(2.5)
         ui.shot("19-sleep-timer", sub)
@@ -160,7 +179,7 @@ def player(sub):
 
 
 def track_info(sub):
-    ui.tap_text("Tracks", wait=6, pick="first")
+    tap_tab("Tracks")
     time.sleep(2)
     if not ui.tap_desc("Track menu button", wait=8, pick="first"):
         return
@@ -195,6 +214,13 @@ def widget(sub):
         ui.shot("23-widget", sub)
 
 
+DARK_TABS = [("04-library-tracks", "Tracks"), ("05-library-playlists", "Playlists"),
+             ("06-library-albums", "Albums"), ("07-library-artists", "Artists"),
+             ("08-library-genres", "Genres")]
+LIGHT_TABS = [("04-library-tracks", "Tracks"), ("06-library-albums", "Albums"),
+              ("07-library-artists", "Artists")]
+
+
 def main():
     sub = sys.argv[1] if len(sys.argv) > 1 else ""
     os.makedirs("shots", exist_ok=True)
@@ -203,14 +229,17 @@ def main():
     if sub == "light":
         start_app()
         time.sleep(2)
+        tabs(sub, LIGHT_TABS)
+        tap_tab("Tracks")
+        settings(sub)
+        player(sub)
     else:
         setup_flow(sub)
-    tabs(sub)
-    if sub != "light":
+        tabs(sub, DARK_TABS)
+        tap_tab("Tracks")
+        settings(sub)
         search_sheet(sub)
-    settings(sub)
-    player(sub)
-    if sub != "light":
+        player(sub)
         track_info(sub)
         widget(sub)
     ui.log("pass %s done" % (sub or "main"))
