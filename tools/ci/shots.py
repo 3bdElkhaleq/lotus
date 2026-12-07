@@ -15,11 +15,23 @@ def adb(*args):
     return ui.sh(["adb"] + list(args))
 
 
-def start_app():
+def start_app(wait=8):
     adb("shell", "am", "force-stop", PKG)
     time.sleep(1)
     adb("shell", "am", "start", "-n", "%s/%s" % (PKG, ACT))
-    time.sleep(5)
+    time.sleep(wait)
+    ui.clear_dialogs()
+
+
+def wait_library(timeout=45):
+    end = time.time() + timeout
+    while time.time() < end:
+        if ui.find(text="505") is not None:
+            return True
+        ui.clear_dialogs(rounds=1)
+        time.sleep(2)
+    print("MISS library")
+    return False
 
 
 def media_count():
@@ -95,12 +107,14 @@ def tap_tab(label, attempts=4):
 
 
 def setup_flow(sub):
-    start_app()
+    start_app(wait=10)
+    ui.clear_dialogs()
     ui.wait_text("Get started", 25)
     ui.shot("01-setup-welcome", sub)
     ui.tap_text("Get started", wait=8)
     time.sleep(3)
     ui.shot("02-setup-permission", sub)
+    ui.clear_dialogs()
     if not ui.tap_text("Next", wait=5):
         ui.tap_text("Grant permission", wait=3)
         time.sleep(2)
@@ -109,12 +123,14 @@ def setup_flow(sub):
     ui.shot("03-setup-scan", sub)
     if not ui.tap_text("Next", wait=5):
         ui.tap_text("Finish", wait=3)
-    time.sleep(5)
+    time.sleep(6)
+    ui.clear_dialogs()
+    wait_library(60)
 
 
 def tab_shot(sub, name, label):
     start_app()
-    time.sleep(2)
+    wait_library()
     if tap_tab(label):
         time.sleep(2.4)
         ui.shot(name, sub)
@@ -124,7 +140,7 @@ def tab_shot(sub, name, label):
 
 def settings(sub):
     start_app()
-    time.sleep(2)
+    wait_library()
     if not ui.tap_desc("Settings", wait=8):
         return
     time.sleep(2.5)
@@ -159,7 +175,7 @@ def close_search():
 
 def search_sheet(sub):
     start_app()
-    time.sleep(2)
+    wait_library()
     if not ui.tap_desc("Search library", wait=8):
         return
     time.sleep(2.5)
@@ -173,7 +189,7 @@ def search_sheet(sub):
 
 def player(sub):
     start_app()
-    time.sleep(3)
+    wait_library()
     if not ui.tap_text("505", wait=8, min_y=700, max_y=2100):
         ui.tap_text("Cicada", wait=5, min_y=700, max_y=2100)
     time.sleep(5)
@@ -205,7 +221,7 @@ def player(sub):
 
 def track_info(sub):
     start_app()
-    time.sleep(2)
+    wait_library()
     if not ui.tap_desc("Track menu button", wait=8, pick="first"):
         return
     time.sleep(2.5)
