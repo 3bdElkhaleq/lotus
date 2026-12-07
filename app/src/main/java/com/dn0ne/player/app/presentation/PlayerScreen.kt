@@ -107,6 +107,7 @@ import com.dn0ne.player.app.domain.track.withoutSingleTrackAlbums
 import com.dn0ne.player.app.presentation.components.GlobalSearchSheet
 import com.dn0ne.player.app.presentation.components.PlaylistSortButton
 import com.dn0ne.player.app.presentation.components.TrackSortButton
+import com.dn0ne.player.app.presentation.components.VexaBottomBar
 import com.dn0ne.player.app.presentation.components.playback.PlayerSheet
 import com.dn0ne.player.app.presentation.components.playlist.AddToOrCreatePlaylistBottomSheet
 import com.dn0ne.player.app.presentation.components.playlist.DeletePlaylistDialog
@@ -374,6 +375,7 @@ fun PlayerScreen(
                         MainPlayerScreen(
                             gridState = gridState,
                             topBarTabs = tabs,
+                            selectedTab = selectedTab,
                             defaultTab = viewModel.settings.defaultTab,
                             onTabChange = {
                                 selectedTab = it
@@ -795,7 +797,8 @@ fun PlayerScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .align(Alignment.BottomCenter),
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 84.dp),
                 ) {
                     val isPlayerExpanded by remember {
                         derivedStateOf { playbackState.isPlayerExpanded }
@@ -1091,6 +1094,7 @@ private fun LazyGridScope.TabContent(
 fun MainPlayerScreen(
     gridState: LazyGridState = rememberLazyGridState(),
     topBarTabs: List<Tab>,
+    selectedTab: Tab = Tab.Tracks,
     defaultTab: Tab,
     onTabChange: (Tab) -> Unit = {},
     trackList: List<Track>,
@@ -1177,11 +1181,13 @@ fun MainPlayerScreen(
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     LazyGridWithCollapsibleTabsTopBar(
         gridState = gridState,
-        topBarTabs = topBarTabs,
-        defaultSelectedTab = defaultTab,
-        onTabChange = {
+        topBarTabs = listOf(selectedTab),
+        selectedTab = selectedTab,
+        defaultSelectedTab = selectedTab,
+        onSelectedTabChange = { tab ->
             showSearchField = false
             searchFieldValue = ""
 
@@ -1189,7 +1195,17 @@ fun MainPlayerScreen(
             selectedTracks.clear()
             selectedPlaylists.clear()
 
-            onTabChange(it)
+            onTabChange(tab)
+        },
+        onTabChange = { tab ->
+            showSearchField = false
+            searchFieldValue = ""
+
+            isInSelectionMode = false
+            selectedTracks.clear()
+            selectedPlaylists.clear()
+
+            onTabChange(tab)
         },
         topBarContent = topBarContent,
         startButtons = { tab ->
@@ -1484,7 +1500,7 @@ fun MainPlayerScreen(
             alignment = Alignment.CenterHorizontally
         ),
         contentVerticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
         gridCells = {
             if (it == Tab.Tracks || !gridPlaylists) GridCells.Fixed(1) else {
                 GridCells.Adaptive(150.dp)
@@ -1854,6 +1870,19 @@ fun MainPlayerScreen(
                     Text(text = context.resources.getString(R.string.cancel))
                 }
             }
+        )
+    }
+
+        VexaBottomBar(
+            tracksSelected = selectedTab == Tab.Tracks,
+            albumsSelected = selectedTab == Tab.Albums,
+            onTracksClick = { onTabChange(Tab.Tracks) },
+            onAlbumsClick = { onTabChange(Tab.Albums) },
+            onSearchClick = { showGlobalSearch = true },
+            onSettingsClick = onSettingsClick,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .safeDrawingPadding()
         )
     }
 }

@@ -94,6 +94,8 @@ import my.nanihadesuka.compose.ScrollbarSettings
 @Composable
 fun LazyGridWithCollapsibleTabsTopBar(
     topBarTabs: List<Tab>,
+    selectedTab: Tab = Tab.Tracks,
+    onSelectedTabChange: (tab: Tab) -> Unit = {},
     defaultSelectedTab: Tab = Tab.Tracks,
     onTabChange: (tab: Tab) -> Unit = {},
     tabTitleTextStyle: TextStyle = MaterialTheme.typography.headlineLarge,
@@ -146,10 +148,6 @@ fun LazyGridWithCollapsibleTabsTopBar(
             minTopBarHeight
         } else maxTopBarHeight
     )
-
-    var selectedTab by rememberSaveable {
-        mutableStateOf(defaultSelectedTab)
-    }
 
     LaunchedEffect(isInLandscapeOrientation) {
         if (isInLandscapeOrientation) {
@@ -266,7 +264,7 @@ fun LazyGridWithCollapsibleTabsTopBar(
             ) { tabIndex ->
                 if (selectedTab != defaultSelectedTab) {
                     BackHandler {
-                        selectedTab = defaultSelectedTab
+                        onSelectedTabChange(defaultSelectedTab)
                         onTabChange(defaultSelectedTab)
                     }
                 }
@@ -522,7 +520,7 @@ fun LazyGridWithCollapsibleTabsTopBar(
                                             tab = tab,
                                             style = tabRowTitleTextStyle,
                                             onClick = {
-                                                selectedTab = tab
+                                                onSelectedTabChange(tab)
                                                 onTabChange(tab)
                                                 showTabRow = false
                                             },
