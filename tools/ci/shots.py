@@ -24,8 +24,10 @@ def start_app():
 
 def media_count():
     out = adb("shell", "content", "query", "--uri",
-              "content://media/external/audio/media", "--projection", "_id:_display_name")
-    return out.count("Row:")
+              "content://media/external/media", "--projection", "_id:_display_name")
+    out2 = adb("shell", "content", "query", "--uri",
+               "content://media/external/audio/media", "--projection", "_id:_display_name")
+    return max(out.count("Row:"), out2.count("Row:"))
 
 
 def ensure_media():
@@ -63,22 +65,31 @@ def grant_permissions():
         adb("shell", "pm", "grant", PKG, perm)
 
 
-def tap_tab(label):
-    """Tap a library tab, expanding the collapsible top bar when it is hidden."""
-    for attempt in range(6):
-        root = ui.dump()
-        node = ui.find(text=label, exact=True, root=root)
+def tab_visible(label, root=None):
+    node = ui.find(text=label, exact=True, root=root)
+    if node is None:
+        return None
+    b = ui.bounds(node)
+    if b and b[0] >= 0 and b[2] <= SCREEN_W and b[3] <= 900:
+        return node
+    return None
+
+
+def tap_tab(label, attempts=4):
+    """Tap a library tab; the collapsible top bar hides the row after a switch."""
+    for attempt in range(attempts):
+        node = tab_visible(label)
         if node is not None:
-            b = ui.bounds(node)
-            if b and b[0] >= 0 and b[2] <= SCREEN_W and b[3] <= 900:
-                ui.tap(node)
-                time.sleep(1.8)
-                return True
-        if attempt % 2 == 0:
-            adb("shell", "input", "swipe", "540", "1500", "540", "1000", "250")
+            ui.tap(node)
+            time.sleep(1.8)
+            return True
+        if attempt == 0:
+            adb("shell", "input", "swipe", "540", "1600", "540", "1100", "200")
+        elif attempt == 1:
+            adb("shell", "input", "swipe", "540", "700", "540", "1900", "200")
         else:
-            adb("shell", "input", "swipe", "540", "800", "540", "1800", "250")
-        time.sleep(1.1)
+            adb("shell", "input", "swipe", "540", "1600", "540", "700", "200")
+        time.sleep(1.0)
     print("MISS tab %r" % label)
     return False
 
@@ -101,18 +112,21 @@ def setup_flow(sub):
     time.sleep(5)
 
 
-def tabs(sub, wanted):
-    for name, label in wanted:
-        if tap_tab(label):
-            time.sleep(2.2)
-            ui.shot(name, sub)
+def tab_shot(sub, name, label):
+    start_app()
+    time.sleep(2)
+    if tap_tab(label):
+        time.sleep(2.4)
+        ui.shot(name, sub)
+        return True
+    return False
 
 
 def settings(sub):
+    start_app()
+    time.sleep(2)
     if not ui.tap_desc("Settings", wait=8):
-        tap_tab("Tracks")
-        if not ui.tap_desc("Settings", wait=6):
-            return
+        return
     time.sleep(2.5)
     ui.shot("11-settings", sub)
     ui.tap_text("Theme", wait=6)
@@ -132,13 +146,20 @@ def settings(sub):
     ui.tap_text("Tabs", wait=5)
     time.sleep(2.4)
     ui.shot("14-settings-tabs", sub)
-    ui.tap_desc("Back", wait=5)
-    time.sleep(1.5)
-    ui.back()
-    time.sleep(2)
+
+
+def close_search():
+    for _ in range(4):
+        if ui.find(desc="Close track search") is None:
+            return True
+        ui.back()
+        time.sleep(1.2)
+    return ui.find(desc="Close track search") is None
 
 
 def search_sheet(sub):
+    start_app()
+    time.sleep(2)
     if not ui.tap_desc("Search library", wait=8):
         return
     time.sleep(2.5)
@@ -146,11 +167,13 @@ def search_sheet(sub):
     adb("shell", "input", "text", "ar")
     time.sleep(3)
     ui.shot("10-search", sub)
-    ui.back()
-    time.sleep(1.5)
+    close_search()
+    time.sleep(1)
 
 
 def player(sub):
+    start_app()
+    time.sleep(3)
     if not ui.tap_text("505", wait=8, min_y=700, max_y=2100):
         ui.tap_text("Cicada", wait=5, min_y=700, max_y=2100)
     time.sleep(5)
@@ -162,12 +185,14 @@ def player(sub):
     if ui.tap_desc("Show lyrics", wait=6):
         time.sleep(4)
         ui.shot("17-lyrics", sub)
-        ui.tap_desc("Close lyrics sheet", wait=4) or ui.back()
+        if not ui.tap_desc("Close lyrics sheet", wait=4):
+            ui.back()
         time.sleep(2)
     if ui.tap_desc("Show queue", wait=6):
         time.sleep(2.5)
         ui.shot("18-queue", sub)
-        ui.tap_desc("Back", wait=4) or ui.back()
+        if not ui.tap_desc("Back", wait=4):
+            ui.back()
         time.sleep(2)
     if ui.tap_desc("Set sleep timer", wait=6):
         time.sleep(2.5)
@@ -179,7 +204,7 @@ def player(sub):
 
 
 def track_info(sub):
-    tap_tab("Tracks")
+    start_app()
     time.sleep(2)
     if not ui.tap_desc("Track menu button", wait=8, pick="first"):
         return
@@ -193,13 +218,15 @@ def track_info(sub):
             ui.shot("22-track-edit", sub)
             ui.back()
             time.sleep(1.5)
-        ui.tap_desc("Close track info", wait=5) or ui.back()
+        if not ui.tap_desc("Close track info", wait=5):
+            ui.back()
         time.sleep(1.5)
 
 
 def widget(sub):
     ui.home()
-    time.sleep(2)
+    time.sleep(2.5)
+    ui.shot("23-home", sub)
     adb("shell", "input", "swipe", "540", "1900", "540", "900", "600")
     time.sleep(3)
     if not ui.tap_text("Widgets", wait=4):
@@ -211,14 +238,14 @@ def widget(sub):
         ui.swipe(1700, 800)
     if ui.tap_text("Mizan", wait=4):
         time.sleep(3.5)
-        ui.shot("23-widget", sub)
+        ui.shot("24-widget", sub)
 
 
 DARK_TABS = [("04-library-tracks", "Tracks"), ("05-library-playlists", "Playlists"),
              ("06-library-albums", "Albums"), ("07-library-artists", "Artists"),
-             ("08-library-genres", "Genres")]
+             ("08-library-genres", "Genres"), ("09-library-folders", "Folders")]
 LIGHT_TABS = [("04-library-tracks", "Tracks"), ("06-library-albums", "Albums"),
-              ("07-library-artists", "Artists")]
+              ("07-library-artists", "Artists"), ("05-library-playlists", "Playlists")]
 
 
 def main():
@@ -227,16 +254,14 @@ def main():
     ensure_media()
     grant_permissions()
     if sub == "light":
-        start_app()
-        time.sleep(2)
-        tabs(sub, LIGHT_TABS)
-        tap_tab("Tracks")
+        for name, label in LIGHT_TABS:
+            tab_shot(sub, name, label)
         settings(sub)
         player(sub)
     else:
         setup_flow(sub)
-        tabs(sub, DARK_TABS)
-        tap_tab("Tracks")
+        for name, label in DARK_TABS:
+            tab_shot(sub, name, label)
         settings(sub)
         search_sheet(sub)
         player(sub)
