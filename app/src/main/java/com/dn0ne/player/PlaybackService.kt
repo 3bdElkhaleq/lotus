@@ -289,6 +289,19 @@ class PlaybackService : MediaSessionService() {
             .onEach { player.setSkipSilenceEnabled(it) }
             .launchIn(statsScope)
 
+        // Keep the home-screen widget in step with playback.
+        player.addListener(object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                val metadata = player.currentMediaItem?.mediaMetadata
+                MizanWidget.updateAll(
+                    context = this@PlaybackService,
+                    title = metadata?.title?.toString(),
+                    artist = metadata?.artist?.toString(),
+                    isPlaying = player.isPlaying,
+                )
+            }
+        })
+
         player.addListener(object : Player.Listener {
             // ExoPlayer's audio session id is stable for the life of the
             // player, so the equalizer only needs to be (re)attached when it

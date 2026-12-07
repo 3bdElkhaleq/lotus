@@ -37,8 +37,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // TEMP identity: name, icon and final id are still being decided.
-        applicationId = "com.lotusvexa.app"
+        // Vexa glass fork of Lotus, published as Mizan.
+        applicationId = "com.mizan.music"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

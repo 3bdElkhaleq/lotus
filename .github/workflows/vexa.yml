@@ -40,6 +40,7 @@ jobs:
   shots:
     name: Emulator screenshots
     needs: apk
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -59,6 +60,9 @@ jobs:
 
       - name: Build x86_64 debug APK
         run: ./gradlew assembleDebug -PnoSplits -PABI_FILTERS=x86_64 --stacktrace
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
       - name: Make test tracks
         run: |
@@ -91,13 +95,13 @@ jobs:
             APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
             adb install -r "$APK" || exit 1
             adb push /tmp/music /sdcard/Music
-            adb shell pm grant com.lotusvexa.app android.permission.READ_MEDIA_AUDIO || true
+            adb shell pm grant com.mizan.music android.permission.READ_MEDIA_AUDIO || true
             adb reboot
             adb wait-for-device
             sleep 45
-            adb shell pm grant com.lotusvexa.app android.permission.READ_MEDIA_AUDIO || true
+            adb shell pm grant com.mizan.music android.permission.READ_MEDIA_AUDIO || true
             mkdir -p shots
-            adb shell am start -n com.lotusvexa.app/com.dn0ne.player.MainActivity
+            adb shell am start -n com.mizan.music/com.dn0ne.player.MainActivity
             sleep 8
             adb exec-out screencap -p > shots/01-home.png
             adb shell input tap 540 600
