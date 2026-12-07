@@ -58,6 +58,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
+import com.dn0ne.player.ui.theme.VexaPalette
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Timer
@@ -309,10 +310,10 @@ fun PlayerSheet(
                         }
                     },
                     lyricsContentColor = when {
-                        settings.useDarkPaletteOnLyricsSheet && !isDarkTheme -> {
-                            MaterialTheme.colorScheme.surface
+                        isDarkTheme || settings.useDarkPaletteOnLyricsSheet -> {
+                            VexaPalette.Cream
                         }
-                        else -> MaterialTheme.colorScheme.inverseSurface
+                        else -> VexaPalette.Indigo
                     },
                     onRemoveFromQueueClick = onRemoveFromQueueClick,
                     onReorderingQueue = onReorderingQueue,

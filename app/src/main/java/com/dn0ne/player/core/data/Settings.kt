@@ -261,7 +261,7 @@ class Settings(context: Context) {
         }
 
     var useDarkPaletteOnLyricsSheet: Boolean
-        get() = sharedPreferences.getBoolean(useDarkPaletteOnLyricsSheetKey, true)
+        get() = sharedPreferences.getBoolean(useDarkPaletteOnLyricsSheetKey, false)
         set(value) {
             with(sharedPreferences.edit()) {
                 putBoolean(useDarkPaletteOnLyricsSheetKey, value)

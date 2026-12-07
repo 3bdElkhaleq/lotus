@@ -305,33 +305,43 @@ def track_info(sub, restart=True):
         time.sleep(1.5)
 
 
+WIDGET_TEXTS = ("Nothing playing", "505", "Cicada", "Sober", "I'm Yours")
+
+
 def widget(sub):
     ui.home()
     time.sleep(2.5)
     ui.shot("23-home", sub)
-    adb("shell", "input", "swipe", "540", "1250", "540", "1250", "900")
-    time.sleep(3)
-    if not ui.tap_text("Widgets", wait=4):
-        return
-    time.sleep(3.5)
-    for _ in range(8):
-        if ui.find(text="Mizan") is not None:
-            break
-        ui.swipe(1700, 800)
-    if ui.tap_text("Mizan", wait=4):
+    # The launcher needs a long-press drag of the widget preview onto the home
+    # grid; the preview sits just under the app's row in the picker, so try a
+    # few start points.
+    for attempt, start_y in enumerate((1900, 1800, 2000), start=1):
+        adb("shell", "input", "swipe", "540", "1250", "540", "1250", "900")
+        time.sleep(3)
+        if not ui.tap_text("Widgets", wait=4):
+            return
+        time.sleep(3.5)
+        for _ in range(8):
+            if ui.find(text="Mizan") is not None:
+                break
+            ui.swipe(1700, 800)
+        if not ui.tap_text("Mizan", wait=4):
+            return
         time.sleep(4)
         ui.shot("24-widget-preview", sub)
-        # The picker opens the widget preview: long-press it and drag it onto the home screen.
-        adb("shell", "input", "draganddrop", "540", "1300", "540", "700", "1500")
+        adb("shell", "input", "draganddrop", "540", str(start_y), "540", "700", "1500")
         time.sleep(4)
+        adb("shell", "input", "tap", "540", "300")
+        time.sleep(2.5)
         ui.clear_dialogs()
         ui.home()
         time.sleep(4)
-        ui.shot("24-widget", sub)
-        # The launcher can drop a new widget on a fresh page; look at the next one too.
-        adb("shell", "input", "swipe", "900", "1200", "180", "1200", "300")
-        time.sleep(3.5)
-        ui.shot("25-widget-next", sub)
+        ui.shot("24-widget-try%d" % attempt, sub)
+        if any(ui.find(text=t) is not None for t in WIDGET_TEXTS):
+            ui.shot("24-widget", sub)
+            ui.log("widget placed on attempt %d" % attempt)
+            return
+    ui.log("widget not placed")
 
 
 DARK_TABS = [("06-library-albums", "Albums"), ("07-library-artists", "Artists"),
