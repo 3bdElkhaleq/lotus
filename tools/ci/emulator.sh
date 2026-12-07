@@ -17,6 +17,7 @@ adb push /tmp/music/. /sdcard/Music/
 sleep 5
 adb shell cmd uimode night yes || true
 python3 tools/ci/shots.py dark || true
+adb logcat -d 2>/dev/null | grep -i -E 'lyric|jaudiotagger' | tail -60 > shots/lyrics-log.txt || true
 adb shell am force-stop com.mizan.music
 adb shell cmd uimode night no || true
 sleep 3

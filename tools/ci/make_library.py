@@ -88,7 +88,7 @@ def main():
             "-i", os.path.join(covers, cover),
             "-map", "0:a", "-map", "1:v",
             "-c:a", "libmp3lame", "-b:a", "192k", "-c:v", "copy",
-            "-id3v2_version", "3",
+            "-id3v2_version", "4",
             "-metadata", "title=%s" % title,
             "-metadata", "artist=%s" % artist,
             "-metadata", "album=%s" % album,

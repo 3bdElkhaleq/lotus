@@ -320,6 +320,12 @@ def widget(sub):
         ui.swipe(1700, 800)
     if ui.tap_text("Mizan", wait=4):
         time.sleep(3.5)
+        # The picker opens the widget preview: long-press and drag it onto the home screen.
+        adb("shell", "input", "swipe", "540", "1250", "540", "450", "1600")
+        time.sleep(4)
+        ui.clear_dialogs()
+        ui.home()
+        time.sleep(3.5)
         ui.shot("24-widget", sub)
 
 

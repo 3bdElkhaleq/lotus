@@ -105,5 +105,6 @@ jobs:
           path: |
             shots/**/*.png
             shots/**/*.xml
+            shots/*.txt
             pairs/*.jpg
           if-no-files-found: warn
