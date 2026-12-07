@@ -319,14 +319,19 @@ def widget(sub):
             break
         ui.swipe(1700, 800)
     if ui.tap_text("Mizan", wait=4):
-        time.sleep(3.5)
-        # The picker opens the widget preview: long-press and drag it onto the home screen.
-        adb("shell", "input", "swipe", "540", "1250", "540", "450", "1600")
+        time.sleep(4)
+        ui.shot("24-widget-preview", sub)
+        # The picker opens the widget preview: long-press it and drag it onto the home screen.
+        adb("shell", "input", "draganddrop", "540", "1300", "540", "700", "1500")
         time.sleep(4)
         ui.clear_dialogs()
         ui.home()
-        time.sleep(3.5)
+        time.sleep(4)
         ui.shot("24-widget", sub)
+        # The launcher can drop a new widget on a fresh page; look at the next one too.
+        adb("shell", "input", "swipe", "900", "1200", "180", "1200", "300")
+        time.sleep(3.5)
+        ui.shot("25-widget-next", sub)
 
 
 DARK_TABS = [("06-library-albums", "Albums"), ("07-library-artists", "Artists"),

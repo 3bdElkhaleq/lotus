@@ -69,6 +69,39 @@ TRACKS = [
 ]
 
 
+def fix_uslt(path):
+    """ffmpeg parks the lyrics in a TXXX frame whose description is the literal
+    string "USLT", so tag readers (jaudiotagger, the one the app uses) never see
+    a lyrics field. Turn that frame into a real USLT frame: same payload shape
+    (<encoding><description>0x00<text>), so only the frame id and the four
+    description bytes change and no sizes move."""
+    data = bytearray(open(path, "rb").read())
+    if data[:3] != b"ID3":
+        return
+    version = data[3]
+
+    def syncsafe(b):
+        return ((b[0] & 0x7F) << 21) | ((b[1] & 0x7F) << 14) | ((b[2] & 0x7F) << 7) | (b[3] & 0x7F)
+
+    tag_end = 10 + syncsafe(data[6:10])
+    pos = 10
+    while pos + 10 <= tag_end:
+        fid = bytes(data[pos:pos + 4])
+        if fid == b"\x00\x00\x00\x00":
+            return
+        size = syncsafe(data[pos + 4:pos + 8]) if version == 4 else int.from_bytes(data[pos + 4:pos + 8], "big")
+        payload = data[pos + 10:pos + 10 + size]
+        if fid == b"TXXX" and payload[1:5] == b"USLT":
+            data[pos:pos + 4] = b"USLT"
+            # "USLT" is four bytes, the language code is three: keep the frame
+            # length identical by turning the spare byte into a one-space
+            # content descriptor (" " + the existing 0x00 terminator).
+            data[pos + 11:pos + 15] = b"eng "
+            open(path, "wb").write(data)
+            return
+        pos += 10 + size
+
+
 def main():
     out_dir = sys.argv[1] if len(sys.argv) > 1 else "/tmp/music"
     here = os.path.dirname(os.path.abspath(__file__))
@@ -101,6 +134,7 @@ def main():
             mp3,
         ]
         subprocess.run(cmd, check=True)
+        fix_uslt(mp3)
         print("wrote", mp3)
 
 
