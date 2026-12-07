@@ -41,8 +41,8 @@ android {
         applicationId = "com.mizan.music"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-vexa"
+        versionCode = 2
+        versionName = "0.1.1-vexa"
 
         if (splitApks) {
             splits {
