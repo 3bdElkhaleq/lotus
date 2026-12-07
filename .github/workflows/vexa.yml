@@ -66,7 +66,7 @@ jobs:
           i=1
           for spec in "Cicada|Good Kid|Mimi's Delivery Service" "Sober|Pink|Greatest Hits" "Need You Now|Lady Antebellum|Need You Now" "Wall of Lies|Flyleaf|Memento Mori" "I'm Yours|Alessia Cara|Know-It-All" "505|Arctic Monkeys|Favourite Worst Nightmare"; do
             IFS='|' read -r title artist album <<< "$spec"
-            ffmpeg -hide_banner -loglevel error -f lavsi -i "sine=frequency=$((300+i*60)):duration=20" \
+            ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=$((300+i*60)):duration=20" \
               -metadata title="$title" -metadata artist="$artist" -metadata album="$album" \
               -metadata track="$i" -codec:a libmp3lame -b:a 128k "/tmp/music/$(printf '%02d' $i) - $title.mp3"
             i=$((i+1))
