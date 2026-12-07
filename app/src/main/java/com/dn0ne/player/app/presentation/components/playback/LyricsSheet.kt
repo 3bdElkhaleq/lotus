@@ -212,8 +212,9 @@ fun LyricsSheet(
                 .background(
                     brush = vexaBackdropBrush(
                         // Follow the text colour, not the theme, so the sheet can
-                        // never end up light-on-light (the light theme bug).
-                        isDark = contentColor.luminance() < 0.5f
+                        // never end up light-on-light (the light theme bug):
+                        // light text needs the dark backdrop, dark text the light one.
+                        isDark = contentColor.luminance() >= 0.5f
                     )
                 )
                 .clickable(enabled = false, onClick = {})

@@ -329,6 +329,10 @@ def widget(sub):
             return
         time.sleep(4)
         ui.shot("24-widget-preview", sub)
+        # The preview thumbnail sits at the bottom edge; scroll the picker so it
+        # is fully on screen before grabbing it.
+        adb("shell", "input", "swipe", "540", "1600", "540", "1150", "300")
+        time.sleep(2)
         adb("shell", "input", "draganddrop", "540", str(start_y), "540", "700", "1500")
         time.sleep(4)
         adb("shell", "input", "tap", "540", "300")
