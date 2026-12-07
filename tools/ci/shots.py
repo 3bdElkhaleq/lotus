@@ -231,7 +231,7 @@ def search_sheet(sub, restart=True):
     if restart:
         start_app()
         wait_library()
-    if not ui.tap_desc("Search library", wait=8):
+    if not ui.tap_desc("Search library", wait=6) and not tap_bottom("Search", wait=4):
         return
     time.sleep(2.5)
     ui.tap_text("Search tracks", wait=4)
@@ -242,16 +242,25 @@ def search_sheet(sub, restart=True):
     time.sleep(1)
 
 
+def on_player_screen():
+    return (ui.find(desc="Show lyrics") is not None
+            or ui.find(desc="Set sleep timer") is not None)
+
+
 def player(sub, restart=True):
     if restart:
         start_app()
         wait_library()
-    if not ui.tap_text("505", wait=8, min_y=700, max_y=2100):
-        ui.tap_text("Cicada", wait=5, min_y=700, max_y=2100)
+    if not ui.tap_text("505", wait=8, min_y=700, max_y=2050):
+        ui.tap_text("Cicada", wait=5, min_y=700, max_y=2050)
     time.sleep(5)
+    if on_player_screen():
+        # Tapping the row opened the full player; go back so the mini player shows.
+        ui.back()
+        time.sleep(2.5)
     ui.shot("15-player-mini", sub)
-    if not ui.tap_text("505", wait=5, min_y=1900):
-        ui.tap_text("Cicada", wait=4, min_y=1900)
+    if not ui.tap_text("505", wait=5, min_y=1750):
+        ui.tap_text("Cicada", wait=4, min_y=1750)
     time.sleep(4)
     ui.shot("16-player", sub)
     if ui.tap_desc("Show lyrics", wait=6):
@@ -321,42 +330,34 @@ LIGHT_TABS = [("06-library-albums", "Albums"), ("07-library-artists", "Artists")
               ("05-library-playlists", "Playlists")]
 
 
+def capture_all(sub):
+    setup_flow(sub)
+    wait_library(60)
+    ui.shot("04-library-tracks", sub)
+    if tap_bottom("Albums"):
+        time.sleep(2.5)
+        ui.shot("06-library-albums", sub)
+        tap_bottom("Tracks")
+        time.sleep(2)
+    settings(sub, restart=True)
+    search_sheet(sub, restart=True)
+    player(sub, restart=True)
+    track_info(sub, restart=True)
+    widget(sub)
+    for name, label in (("07-library-artists", "Artists"),
+                        ("05-library-playlists", "Playlists"),
+                        ("08-library-genres", "Genres"),
+                        ("09-library-folders", "Folders")):
+        default_tab_shot(sub, name, label)
+    set_default_tab("Tracks")
+
+
 def main():
     sub = sys.argv[1] if len(sys.argv) > 1 else ""
     os.makedirs("shots", exist_ok=True)
     ensure_media()
     grant_permissions()
-    if sub == "light":
-        start_app()
-        wait_library()
-        ui.shot("04-library-tracks", sub)
-        if tap_bottom("Albums"):
-            time.sleep(2.5)
-            ui.shot("06-library-albums", sub)
-            tap_bottom("Tracks")
-            time.sleep(2)
-        settings(sub, restart=False)
-        player(sub, restart=False)
-    else:
-        setup_flow(sub)
-        wait_library(60)
-        ui.shot("04-library-tracks", sub)
-        if tap_bottom("Albums"):
-            time.sleep(2.5)
-            ui.shot("06-library-albums", sub)
-            tap_bottom("Tracks")
-            time.sleep(2)
-        settings(sub, restart=False)
-        search_sheet(sub, restart=False)
-        player(sub, restart=False)
-        track_info(sub, restart=False)
-        widget(sub)
-        for name, label in (("07-library-artists", "Artists"),
-                            ("05-library-playlists", "Playlists"),
-                            ("08-library-genres", "Genres"),
-                            ("09-library-folders", "Folders")):
-            default_tab_shot(sub, name, label)
-        set_default_tab("Tracks")
+    capture_all(sub)
     ui.log("pass %s done" % (sub or "main"))
 
 

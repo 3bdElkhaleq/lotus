@@ -1,5 +1,6 @@
 """Build the test music library used for the emulator screenshots."""
 import os
+import re
 import subprocess
 import sys
 
@@ -74,7 +75,8 @@ def main():
     covers = os.path.join(here, "covers")
     os.makedirs(out_dir, exist_ok=True)
     for i, (title, artist, album, cover, lines) in enumerate(TRACKS, start=1):
-        stem = "%02d - %s" % (i, title)
+        # The emulator SD card rejects ? : * and friends in filenames.
+        stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", "%02d - %s" % (i, title)).strip()
         mp3 = os.path.join(out_dir, stem + ".mp3")
         lrc = os.path.join(out_dir, stem + ".lrc")
         with open(lrc, "w") as f:
