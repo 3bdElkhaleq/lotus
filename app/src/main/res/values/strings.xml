@@ -456,4 +456,14 @@
     <string name="playback_error_unsupported_format">This format can\'t be played on this device</string>
     <string name="playback_error_file_unreadable">This file couldn\'t be read — it may be corrupt or inaccessible</string>
     <string name="playback_error_unknown">An unknown playback error occurred</string>
+    <!-- Vexa glass -->
+    <string name="glass_look">Glass look</string>
+    <string name="glass_blur">Blur strength</string>
+    <string name="glass_opacity">Panel opacity</string>
+    <string name="glass_border">Panel border</string>
+    <string name="glass_border_explain">Draw a hairline edge around the glass panels</string>
+    <string name="glass_reset">Reset glass to default</string>
+    <string name="playback_speed">Playback speed</string>
+    <string name="skip_silence">Skip silence</string>
+    <string name="skip_silence_explain">Jump over the silent stretches inside a track</string>
 </resources>

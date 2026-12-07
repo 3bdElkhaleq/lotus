@@ -92,6 +92,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.dn0ne.player.R
+import com.dn0ne.player.ui.theme.VexaBackdrop
+import com.dn0ne.player.ui.theme.VexaTheme
 import com.dn0ne.player.app.domain.sort.PlaylistSort
 import com.dn0ne.player.app.domain.sort.SortOrder
 import com.dn0ne.player.app.domain.sort.TrackSort
@@ -173,28 +175,16 @@ fun PlayerScreen(
     val appearance by viewModel.settings.appearance.collectAsState()
     val amoledDarkTheme by viewModel.settings.amoledDarkTheme.collectAsState()
     val paletteStyle by viewModel.settings.paletteStyle.collectAsState()
-    DynamicMaterialTheme(
-        seedColor = colorToApply,
-        primary = colorToApply.takeIf { it.toHct().chroma <= 20 },
-        isDark = when (appearance) {
-            Theme.Appearance.System -> isSystemInDarkTheme()
-            Theme.Appearance.Light -> false
-            Theme.Appearance.Dark -> true
-        },
-        isAmoled = amoledDarkTheme,
-        style = when (paletteStyle) {
-            Theme.PaletteStyle.TonalSpot -> PaletteStyle.TonalSpot
-            Theme.PaletteStyle.Neutral -> PaletteStyle.Neutral
-            Theme.PaletteStyle.Vibrant -> PaletteStyle.Vibrant
-            Theme.PaletteStyle.Expressive -> PaletteStyle.Expressive
-            Theme.PaletteStyle.Rainbow -> PaletteStyle.Rainbow
-            Theme.PaletteStyle.FruitSalad -> PaletteStyle.FruitSalad
-            Theme.PaletteStyle.Monochrome -> PaletteStyle.Monochrome
-            Theme.PaletteStyle.Fidelity -> PaletteStyle.Fidelity
-            Theme.PaletteStyle.Content -> PaletteStyle.Content
-        },
-        animationSpec = tween<Color>(300, 200),
-        animate = true
+    val glassPanelAlpha by viewModel.settings.glassOpacity.collectAsState()
+    val glassBlurRadius by viewModel.settings.glassBlur.collectAsState()
+    val isDarkVexa = when (appearance) {
+        Theme.Appearance.System -> isSystemInDarkTheme()
+        Theme.Appearance.Light -> false
+        Theme.Appearance.Dark -> true
+    }
+    VexaTheme(
+        isDark = isDarkVexa,
+        panelAlpha = glassPanelAlpha / 100f,
     ) {
         val rippleColor = MaterialTheme.colorScheme.primaryContainer
         val ripple = remember(rippleColor) {
@@ -211,8 +201,11 @@ fun PlayerScreen(
 
             Box(
                 modifier = modifier
-                    .background(color = MaterialTheme.colorScheme.background)
             ) {
+                VexaBackdrop(
+                    blurRadius = glassBlurRadius,
+                    modifier = Modifier.matchParentSize()
+                )
                 val context = LocalContext.current
                 val playbackState by viewModel.playbackState.collectAsState()
                 val currentTrack by remember {

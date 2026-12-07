@@ -78,6 +78,13 @@ class Settings(context: Context) {
 
     private val gridPlaylistsKey = "grid-playlists"
 
+    // Vexa glass + playback extras
+    private val glassBlurKey = "vexa-glass-blur"
+    private val glassOpacityKey = "vexa-glass-opacity"
+    private val glassBorderKey = "vexa-glass-border"
+    private val playbackSpeedKey = "vexa-playback-speed"
+    private val skipSilenceKey = "vexa-skip-silence"
+
     var handleAudioFocus: Boolean
         get() = sharedPreferences.getBoolean(handleAudioFocusKey, true)
         set(value) {
@@ -595,6 +602,62 @@ class Settings(context: Context) {
                 apply()
             }
         }
+
+    private val _glassBlur = MutableStateFlow(sharedPreferences.getInt(glassBlurKey, 28))
+    val glassBlur = _glassBlur.asStateFlow()
+    fun updateGlassBlur(value: Int) {
+        _glassBlur.update { value }
+        with(sharedPreferences.edit()) {
+            putInt(glassBlurKey, value)
+            apply()
+        }
+    }
+
+    private val _glassOpacity = MutableStateFlow(sharedPreferences.getInt(glassOpacityKey, 12))
+    val glassOpacity = _glassOpacity.asStateFlow()
+    fun updateGlassOpacity(value: Int) {
+        _glassOpacity.update { value }
+        with(sharedPreferences.edit()) {
+            putInt(glassOpacityKey, value)
+            apply()
+        }
+    }
+
+    private val _glassBorder = MutableStateFlow(sharedPreferences.getBoolean(glassBorderKey, true))
+    val glassBorder = _glassBorder.asStateFlow()
+    fun updateGlassBorder(value: Boolean) {
+        _glassBorder.update { value }
+        with(sharedPreferences.edit()) {
+            putBoolean(glassBorderKey, value)
+            apply()
+        }
+    }
+
+    fun resetGlass() {
+        updateGlassBlur(28)
+        updateGlassOpacity(12)
+        updateGlassBorder(true)
+    }
+
+    private val _playbackSpeed = MutableStateFlow(sharedPreferences.getFloat(playbackSpeedKey, 1f))
+    val playbackSpeed = _playbackSpeed.asStateFlow()
+    fun updatePlaybackSpeed(value: Float) {
+        _playbackSpeed.update { value }
+        with(sharedPreferences.edit()) {
+            putFloat(playbackSpeedKey, value)
+            apply()
+        }
+    }
+
+    private val _skipSilence = MutableStateFlow(sharedPreferences.getBoolean(skipSilenceKey, false))
+    val skipSilence = _skipSilence.asStateFlow()
+    fun updateSkipSilence(value: Boolean) {
+        _skipSilence.update { value }
+        with(sharedPreferences.edit()) {
+            putBoolean(skipSilenceKey, value)
+            apply()
+        }
+    }
 
     private val _gridPlaylist = MutableStateFlow(
         sharedPreferences.getBoolean(gridPlaylistsKey, true)

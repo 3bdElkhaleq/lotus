@@ -278,6 +278,17 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
+        // Vexa extras: playback speed and skip-silence, applied live and
+        // persisted in Settings so they survive a restart.
+        player.setPlaybackSpeed(settings.playbackSpeed.value)
+        player.setSkipSilenceEnabled(settings.skipSilence.value)
+        settings.playbackSpeed
+            .onEach { player.setPlaybackSpeed(it) }
+            .launchIn(statsScope)
+        settings.skipSilence
+            .onEach { player.setSkipSilenceEnabled(it) }
+            .launchIn(statsScope)
+
         player.addListener(object : Player.Listener {
             // ExoPlayer's audio session id is stable for the life of the
             // player, so the equalizer only needs to be (re)attached when it

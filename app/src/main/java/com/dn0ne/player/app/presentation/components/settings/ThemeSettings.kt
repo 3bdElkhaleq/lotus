@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.BorderStyle
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -34,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -413,6 +415,64 @@ fun ThemeSettings(
                 .fillMaxWidth()
                 .padding(top = 8.dp)
         )
+
+        Text(
+            text = context.resources.getString(R.string.glass_look),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 24.dp)
+        )
+
+        val glassBlur by settings.glassBlur.collectAsState()
+        SettingSlider(
+            title = context.resources.getString(R.string.glass_blur),
+            value = glassBlur.toFloat(),
+            onValueChange = {
+                settings.updateGlassBlur(it.toInt())
+            },
+            onValueChangeFinished = {},
+            valueToShow = glassBlur.toString(),
+            valueRange = 0f..40f,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        val glassOpacity by settings.glassOpacity.collectAsState()
+        SettingSlider(
+            title = context.resources.getString(R.string.glass_opacity),
+            value = glassOpacity.toFloat(),
+            onValueChange = {
+                settings.updateGlassOpacity(it.toInt())
+            },
+            onValueChangeFinished = {},
+            valueToShow = glassOpacity.toString() + "%",
+            valueRange = 4f..40f,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        val glassBorder by settings.glassBorder.collectAsState()
+        SettingSwitch(
+            title = context.resources.getString(R.string.glass_border),
+            supportingText = context.resources.getString(R.string.glass_border_explain),
+            icon = Icons.Rounded.BorderStyle,
+            isChecked = glassBorder,
+            onCheckedChange = {
+                settings.updateGlassBorder(it)
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        TextButton(
+            onClick = {
+                settings.resetGlass()
+            }
+        ) {
+            Text(
+                text = context.resources.getString(R.string.glass_reset),
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
     }
 }
 

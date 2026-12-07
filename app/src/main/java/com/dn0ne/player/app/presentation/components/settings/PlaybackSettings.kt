@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FilterCenterFocus
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.FilledTonalButton
@@ -123,6 +124,31 @@ fun PlaybackSettings(
             onCheckedChange = {
                 settings.jumpToBeginning = it
                 jumpToBeginning = it
+            }
+        )
+
+        val playbackSpeed by settings.playbackSpeed.collectAsState()
+        SettingSlider(
+            title = context.resources.getString(R.string.playback_speed),
+            value = playbackSpeed,
+            onValueChange = {
+                settings.updatePlaybackSpeed(it)
+            },
+            onValueChangeFinished = {},
+            valueToShow = String.format(java.util.Locale.US, "%.1fx", playbackSpeed),
+            steps = 14,
+            valueRange = 0.5f..2f,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        val skipSilence by settings.skipSilence.collectAsState()
+        SettingSwitch(
+            title = context.resources.getString(R.string.skip_silence),
+            supportingText = context.resources.getString(R.string.skip_silence_explain),
+            icon = Icons.Rounded.FastForward,
+            isChecked = skipSilence,
+            onCheckedChange = {
+                settings.updateSkipSilence(it)
             }
         )
 

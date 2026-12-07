@@ -37,11 +37,12 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.dn0ne.lotus.community"
+        // TEMP identity: name, icon and final id are still being decided.
+        applicationId = "com.lotusvexa.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1_009_005
-        versionName = "1.9.5-community"
+        versionCode = 1
+        versionName = "0.1.0-vexa"
 
         if (splitApks) {
             splits {

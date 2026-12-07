@@ -1,0 +1,116 @@
+name: Vexa build
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Debug APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Assemble debug
+        run: ./gradlew assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vexa-debug-apks
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  shots:
+    name: Emulator screenshots
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Build x86_64 debug APK
+        run: ./gradlew assembleDebug -PnoSplits -PABI_FILTERS=x86_64 --stacktrace
+
+      - name: Make test tracks
+        run: |
+          mkdir -p /tmp/music
+          i=1
+          for spec in "Cicada|Good Kid|Mimi's Delivery Service" "Sober|Pink|Greatest Hits" "Need You Now|Lady Antebellum|Need You Now" "Wall of Lies|Flyleaf|Memento Mori" "I'm Yours|Alessia Cara|Know-It-All" "505|Arctic Monkeys|Favourite Worst Nightmare"; do
+            IFS='|' read -r title artist album <<< "$spec"
+            ffmpeg -hide_banner -loglevel error -f lavsi -i "sine=frequency=$((300+i*60)):duration=20" \
+              -metadata title="$title" -metadata artist="$artist" -metadata album="$album" \
+              -metadata track="$i" -codec:a libmp3lame -b:a 128k "/tmp/music/$(printf '%02d' $i) - $title.mp3"
+            i=$((i+1))
+          done
+          ls -la /tmp/music
+
+      - name: Enable KVM
+        run: |
+          sudo chmod 666 /dev/kvm
+
+      - name: Run emulator and capture screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            set -x
+            APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+            adb install -r "$APK" || exit 1
+            adb push /tmp/music /sdcard/Music
+            adb shell pm grant com.lotusvexa.app android.permission.READ_MEDIA_AUDIO || true
+            adb reboot
+            adb wait-for-device
+            sleep 45
+            adb shell pm grant com.lotusvexa.app android.permission.READ_MEDIA_AUDIO || true
+            mkdir -p shots
+            adb shell am start -n com.lotusvexa.app/com.dn0ne.player.MainActivity
+            sleep 8
+            adb exec-out screencap -p > shots/01-home.png
+            adb shell input tap 540 600
+            sleep 4
+            adb exec-out screencap -p > shots/02-player.png
+            adb shell input keyevent 4
+            sleep 2
+            adb exec-out screencap -p > shots/03-back.png
+            ls -la shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vexa-screenshots
+          path: shots/*.png
+          if-no-files-found: warn
