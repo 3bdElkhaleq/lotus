@@ -1,4 +1,5 @@
 """Tiny adb + uiautomator helper for driving the app in CI."""
+import os
 import re
 import subprocess
 import sys
@@ -44,9 +45,8 @@ def center(node):
     return ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
 
 
-def find(text=None, desc=None, exact=False, root=None, smallest=True):
-    root = root if root is not None else dump()
-    best = None
+def matches(root, text=None, desc=None, exact=False):
+    out = []
     for n in root.iter("node"):
         t = (n.get("text") or "").lower()
         d = (n.get("content-desc") or "").lower()
@@ -57,15 +57,25 @@ def find(text=None, desc=None, exact=False, root=None, smallest=True):
         if desc is not None and not hit:
             want = desc.lower()
             hit = (d == want) if exact else (want in d)
-        if not hit:
-            continue
-        b = bounds(n)
-        if not b:
-            continue
-        area = (b[2] - b[0]) * (b[3] - b[1])
-        if best is None or (smallest and area < best[0]) or (not smallest and area > best[0]):
-            best = (area, n)
-    return best[1] if best else None
+        if hit and bounds(n):
+            out.append(n)
+    return out
+
+
+def find(text=None, desc=None, exact=False, root=None, pick="smallest", min_y=None, max_y=None):
+    root = root if root is not None else dump()
+    cands = matches(root, text=text, desc=desc, exact=exact)
+    if min_y is not None:
+        cands = [n for n in cands if bounds(n)[1] >= min_y]
+    if max_y is not None:
+        cands = [n for n in cands if bounds(n)[3] <= max_y]
+    if not cands:
+        return None
+    if pick == "first":
+        return sorted(cands, key=lambda n: bounds(n)[1])[0]
+    if pick == "last":
+        return sorted(cands, key=lambda n: bounds(n)[3])[-1]
+    return sorted(cands, key=lambda n: (bounds(n)[2] - bounds(n)[0]) * (bounds(n)[3] - bounds(n)[1]))[0]
 
 
 def tap(node_or_xy):
@@ -75,33 +85,30 @@ def tap(node_or_xy):
     if not xy:
         return False
     sh(ADB + ["shell", "input", "tap", str(xy[0]), str(xy[1])])
-    time.sleep(1.2)
+    time.sleep(1.3)
     return True
 
 
-def tap_text(text, exact=False, wait=6.0, smallest=True):
+def _retry(fn, wait, label):
     end = time.time() + wait
     while time.time() < end:
-        n = find(text=text, exact=exact, smallest=smallest)
-        if n is not None:
-            return tap(n)
+        node = fn()
+        if node is not None:
+            return tap(node)
         time.sleep(0.8)
-    print("MISS text=%r" % text)
+    print("MISS %s" % label)
     return False
 
 
-def tap_desc(desc, exact=False, wait=6.0, smallest=True):
-    end = time.time() + wait
-    while time.time() < end:
-        n = find(desc=desc, exact=exact, smallest=smallest)
-        if n is not None:
-            return tap(n)
-        time.sleep(0.8)
-    print("MISS desc=%r" % desc)
-    return False
+def tap_text(text, exact=False, wait=6.0, pick="smallest", min_y=None, max_y=None):
+    return _retry(lambda: find(text=text, exact=exact, pick=pick, min_y=min_y, max_y=max_y), wait, "text=%r" % text)
 
 
-def wait_text(text, timeout=12.0):
+def tap_desc(desc, exact=False, wait=6.0, pick="smallest"):
+    return _retry(lambda: find(desc=desc, exact=exact, pick=pick), wait, "desc=%r" % desc)
+
+
+def wait_text(text, timeout=15.0):
     end = time.time() + timeout
     while time.time() < end:
         if find(text=text) is not None:
@@ -112,7 +119,7 @@ def wait_text(text, timeout=12.0):
 
 def back():
     sh(ADB + ["shell", "input", "keyevent", "4"])
-    time.sleep(1.2)
+    time.sleep(1.3)
 
 
 def home():
@@ -120,23 +127,20 @@ def home():
     time.sleep(1.5)
 
 
-def swipe_up(times=1, y1=1500, y2=700):
-    for _ in range(times):
-        sh(ADB + ["shell", "input", "swipe", "540", str(y1), "540", str(y2), "300"])
-        time.sleep(0.8)
+def swipe(y1, y2, ms=300):
+    sh(ADB + ["shell", "input", "swipe", "540", str(y1), "540", str(y2), str(ms)])
+    time.sleep(0.9)
 
 
-def scroll_to(text, tries=5, y1=1600, y2=700):
+def scroll_to(text, tries=6, y1=1700, y2=800):
     for _ in range(tries):
         if find(text=text) is not None:
             return True
-        sh(ADB + ["shell", "input", "swipe", "540", str(y1), "540", str(y2), "300"])
-        time.sleep(0.9)
+        swipe(y1, y2)
     return find(text=text) is not None
 
 
 def shot(name, sub=""):
-    import os
     d = os.path.join(SHOT_DIR, sub) if sub else SHOT_DIR
     os.makedirs(d, exist_ok=True)
     path = os.path.join(d, name + ".png")
@@ -148,6 +152,7 @@ def shot(name, sub=""):
     with open(os.path.join(d, name + ".xml"), "w") as f:
         f.write(xml)
     print("SHOT %s (%d bytes)" % (path, len(data)))
+    sys.stdout.flush()
     return path
 
 

@@ -110,16 +110,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          script: |
-            APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
-            adb install -r "$APK" || exit 1
-            adb push /tmp/music /sdcard/Music
-            adb shell cmd uimode night yes || true
-            python3 tools/ci/shots.py dark || true
-            adb shell am force-stop com.mizan.music
-            adb shell cmd uimode night no || true
-            python3 tools/ci/shots.py light || true
-            ls -la shots shots/dark shots/light || true
+          script: bash tools/ci/emulator.sh
 
       - name: Build dark/light pairs
         if: always()
