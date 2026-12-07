@@ -108,25 +108,40 @@ def tap_desc(desc, exact=False, wait=6.0, pick="smallest"):
     return _retry(lambda: find(desc=desc, exact=exact, pick=pick), wait, "desc=%r" % desc)
 
 
-def clear_dialogs(rounds=4):
+def dialog_present(root=None):
+    root = root if root is not None else dump()
+    texts = " ".join((n.get("text") or "") for n in root.iter("node")).lower()
+    return any(k in texts for k in ("responding", "keeps stopping", "has stopped"))
+
+
+def clear_dialogs(rounds=5):
     """Dismiss "app isn't responding" and similar system dialogs."""
     for _ in range(rounds):
         root = dump()
-        texts = " ".join((n.get("text") or "") for n in root.iter("node")).lower()
-        if not any(k in texts for k in ("isn't responding", "is not responding",
-                                        "not responding", "keeps stopping",
-                                        "has stopped")):
+        if not dialog_present(root):
             return True
-        for label in ("Wait", "OK", "Close app"):
+        print("dialog: trying back key")
+        sh(ADB + ["shell", "input", "keyevent", "4"])
+        time.sleep(1.2)
+        root = dump()
+        if not dialog_present(root):
+            return True
+        for label in ("Wait", "Close app", "OK"):
             node = find(text=label, exact=True, root=root)
             if node is not None:
                 print("dialog: dismissing with %r" % label)
                 tap(node)
-                time.sleep(1.5)
+                time.sleep(1.8)
                 break
-        else:
-            return False
-    return False
+        root = dump()
+        if not dialog_present(root):
+            return True
+        print("dialog: restarting the launcher")
+        sh(ADB + ["shell", "am", "force-stop", "com.google.android.apps.nexuslauncher"])
+        sh(ADB + ["shell", "am", "start", "-a", "android.intent.action.MAIN",
+                  "-c", "android.intent.category.HOME"])
+        time.sleep(3)
+    return not dialog_present()
 
 
 def wait_text(text, timeout=15.0):

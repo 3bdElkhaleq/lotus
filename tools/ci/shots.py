@@ -114,6 +114,20 @@ def tap_tab(label, attempts=4):
     return False
 
 
+def tap_bottom(label, wait=6):
+    """Tap an item of the glass bottom bar (bottom ~300px of the screen)."""
+    end = time.time() + wait
+    while time.time() < end:
+        node = ui.find(text=label, exact=True, min_y=2050)
+        if node is not None:
+            ui.tap(node)
+            time.sleep(1.6)
+            return True
+        time.sleep(0.7)
+    print("MISS bottom %r" % label)
+    return False
+
+
 def setup_flow(sub):
     start_app(wait=10)
     ui.clear_dialogs()
@@ -177,9 +191,10 @@ def tab_shot(sub, name, label):
     return False
 
 
-def settings(sub):
-    start_app()
-    wait_library()
+def settings(sub, restart=True):
+    if restart:
+        start_app()
+        wait_library()
     if not ui.tap_desc("Settings", wait=8):
         return
     time.sleep(2.5)
@@ -212,9 +227,10 @@ def close_search():
     return ui.find(desc="Close track search") is None
 
 
-def search_sheet(sub):
-    start_app()
-    wait_library()
+def search_sheet(sub, restart=True):
+    if restart:
+        start_app()
+        wait_library()
     if not ui.tap_desc("Search library", wait=8):
         return
     time.sleep(2.5)
@@ -226,9 +242,10 @@ def search_sheet(sub):
     time.sleep(1)
 
 
-def player(sub):
-    start_app()
-    wait_library()
+def player(sub, restart=True):
+    if restart:
+        start_app()
+        wait_library()
     if not ui.tap_text("505", wait=8, min_y=700, max_y=2100):
         ui.tap_text("Cicada", wait=5, min_y=700, max_y=2100)
     time.sleep(5)
@@ -258,9 +275,10 @@ def player(sub):
     time.sleep(2)
 
 
-def track_info(sub):
-    start_app()
-    wait_library()
+def track_info(sub, restart=True):
+    if restart:
+        start_app()
+        wait_library()
     if not ui.tap_desc("Track menu button", wait=8, pick="first"):
         return
     time.sleep(2.5)
@@ -309,26 +327,36 @@ def main():
     ensure_media()
     grant_permissions()
     if sub == "light":
-        set_default_tab("Tracks")
         start_app()
+        wait_library()
         ui.shot("04-library-tracks", sub)
-        for name, label in LIGHT_TABS:
-            default_tab_shot(sub, name, label)
-        set_default_tab("Tracks")
-        settings(sub)
-        player(sub)
+        if tap_bottom("Albums"):
+            time.sleep(2.5)
+            ui.shot("06-library-albums", sub)
+            tap_bottom("Tracks")
+            time.sleep(2)
+        settings(sub, restart=False)
+        player(sub, restart=False)
     else:
         setup_flow(sub)
-        start_app()
+        wait_library(60)
         ui.shot("04-library-tracks", sub)
-        for name, label in DARK_TABS:
+        if tap_bottom("Albums"):
+            time.sleep(2.5)
+            ui.shot("06-library-albums", sub)
+            tap_bottom("Tracks")
+            time.sleep(2)
+        settings(sub, restart=False)
+        search_sheet(sub, restart=False)
+        player(sub, restart=False)
+        track_info(sub, restart=False)
+        widget(sub)
+        for name, label in (("07-library-artists", "Artists"),
+                            ("05-library-playlists", "Playlists"),
+                            ("08-library-genres", "Genres"),
+                            ("09-library-folders", "Folders")):
             default_tab_shot(sub, name, label)
         set_default_tab("Tracks")
-        settings(sub)
-        search_sheet(sub)
-        player(sub)
-        track_info(sub)
-        widget(sub)
     ui.log("pass %s done" % (sub or "main"))
 
 

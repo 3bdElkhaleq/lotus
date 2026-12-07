@@ -3,6 +3,8 @@ package com.dn0ne.player.setup.presentation
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
@@ -10,12 +12,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.dn0ne.player.setup.presentation.components.AudioPermissionPage
 import com.dn0ne.player.setup.presentation.components.MusicScanPage
 import com.dn0ne.player.setup.presentation.components.WelcomePage
+import com.dn0ne.player.ui.theme.VexaBackdrop
+import com.dn0ne.player.ui.theme.VexaTheme
 
 @Composable
 fun SetupScreen(
@@ -28,6 +33,10 @@ fun SetupScreen(
     val startDestination = viewModel.startDestination
 
     val navController = rememberNavController()
+
+    VexaTheme(isDark = isSystemInDarkTheme()) {
+    Box(modifier = Modifier.fillMaxSize()) {
+    VexaBackdrop(blurRadius = 26)
 
     NavHost(
         navController = navController,
@@ -53,7 +62,7 @@ fun SetupScreen(
                 },
                 modifier = modifier
                     .fillMaxSize()
-                    .background(color = MaterialTheme.colorScheme.background)
+                    .background(color = Color.Transparent)
                     .safeDrawingPadding()
             )
         }
@@ -73,7 +82,7 @@ fun SetupScreen(
                 isAudioPermissionGrantedState = isAudioPermissionGranted,
                 modifier = modifier
                     .fillMaxSize()
-                    .background(color = MaterialTheme.colorScheme.background)
+                    .background(color = Color.Transparent)
                     .safeDrawingPadding()
             )
         }
@@ -92,9 +101,11 @@ fun SetupScreen(
                 },
                 modifier = modifier
                     .fillMaxSize()
-                    .background(color = MaterialTheme.colorScheme.background)
+                    .background(color = Color.Transparent)
                     .safeDrawingPadding()
             )
         }
+    }
+    }
     }
 }
