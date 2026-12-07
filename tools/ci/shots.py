@@ -23,11 +23,17 @@ def start_app(wait=8):
     ui.clear_dialogs()
 
 
+TITLES = ("505", "Cicada", "Sober", "I'm Yours", "Wall of Lies", "Need You Now",
+          "R U Mine", "River")
+
+
 def wait_library(timeout=45):
     end = time.time() + timeout
     while time.time() < end:
-        if ui.find(text="505") is not None:
-            return True
+        root = ui.dump()
+        for t in TITLES:
+            if ui.find(text=t, root=root) is not None:
+                return True
         ui.clear_dialogs(rounds=1)
         time.sleep(2)
     print("MISS library")
@@ -44,7 +50,9 @@ def media_count():
 
 def ensure_media():
     ui.log("media rows: %d" % media_count())
-    if media_count() > 0:
+    expected = len([f for f in adb("shell", "ls", "/sdcard/Music").split() if f.lower().endswith(".mp3")])
+    ui.log("files on device: %d" % expected)
+    if media_count() >= expected > 0:
         return True
     for method in (
         ["shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"],
@@ -126,6 +134,37 @@ def setup_flow(sub):
     time.sleep(6)
     ui.clear_dialogs()
     wait_library(60)
+
+
+def set_default_tab(label):
+    start_app()
+    if not ui.tap_desc("Settings", wait=8):
+        return False
+    time.sleep(2.2)
+    if not ui.tap_text("Tabs", wait=6):
+        return False
+    time.sleep(2.2)
+    ui.scroll_to(label, tries=3)
+    if not ui.tap_text(label, exact=True, wait=4):
+        return False
+    time.sleep(1.2)
+    ui.tap_desc("Back", wait=5)
+    time.sleep(1.5)
+    ui.back()
+    time.sleep(2)
+    return True
+
+
+def default_tab_shot(sub, name, label):
+    if not set_default_tab(label):
+        print("MISS default tab %r" % label)
+        return False
+    start_app()
+    time.sleep(2)
+    ui.shot(name, sub)
+    if ui.find(text=label, exact=True) is None:
+        print("WARN %s may not show %s" % (name, label))
+    return True
 
 
 def tab_shot(sub, name, label):
@@ -226,7 +265,7 @@ def track_info(sub):
         return
     time.sleep(2.5)
     ui.shot("20-track-menu", sub)
-    if ui.tap_text("Track info", wait=5):
+    if ui.tap_desc("Track info", wait=5):
         time.sleep(3.5)
         ui.shot("21-track-info", sub)
         if ui.tap_text("Edit manually", wait=5):
@@ -243,7 +282,7 @@ def widget(sub):
     ui.home()
     time.sleep(2.5)
     ui.shot("23-home", sub)
-    adb("shell", "input", "swipe", "540", "1900", "540", "900", "600")
+    adb("shell", "input", "swipe", "540", "1250", "540", "1250", "900")
     time.sleep(3)
     if not ui.tap_text("Widgets", wait=4):
         return
@@ -257,11 +296,11 @@ def widget(sub):
         ui.shot("24-widget", sub)
 
 
-DARK_TABS = [("04-library-tracks", "Tracks"), ("05-library-playlists", "Playlists"),
-             ("06-library-albums", "Albums"), ("07-library-artists", "Artists"),
-             ("08-library-genres", "Genres"), ("09-library-folders", "Folders")]
-LIGHT_TABS = [("04-library-tracks", "Tracks"), ("06-library-albums", "Albums"),
-              ("07-library-artists", "Artists"), ("05-library-playlists", "Playlists")]
+DARK_TABS = [("06-library-albums", "Albums"), ("07-library-artists", "Artists"),
+             ("05-library-playlists", "Playlists"), ("08-library-genres", "Genres"),
+             ("09-library-folders", "Folders")]
+LIGHT_TABS = [("06-library-albums", "Albums"), ("07-library-artists", "Artists"),
+              ("05-library-playlists", "Playlists")]
 
 
 def main():
@@ -270,14 +309,21 @@ def main():
     ensure_media()
     grant_permissions()
     if sub == "light":
+        set_default_tab("Tracks")
+        start_app()
+        ui.shot("04-library-tracks", sub)
         for name, label in LIGHT_TABS:
-            tab_shot(sub, name, label)
+            default_tab_shot(sub, name, label)
+        set_default_tab("Tracks")
         settings(sub)
         player(sub)
     else:
         setup_flow(sub)
+        start_app()
+        ui.shot("04-library-tracks", sub)
         for name, label in DARK_TABS:
-            tab_shot(sub, name, label)
+            default_tab_shot(sub, name, label)
+        set_default_tab("Tracks")
         settings(sub)
         search_sheet(sub)
         player(sub)
